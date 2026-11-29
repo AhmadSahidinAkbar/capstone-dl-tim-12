@@ -3,19 +3,19 @@
   "seed": 1,
   "metrik": {
     "random_forest": {
-      "val_acc": 0.055556,
-      "val_macro_f1": 0.036364
+      "val_acc": 0.722222,
+      "val_macro_f1": 0.724048
     },
     "svm": {
-      "val_acc": 0.055556,
-      "val_macro_f1": 0.017391
+      "val_acc": 0.638889,
+      "val_macro_f1": 0.652937
     },
-    "best_val_acc": 0.055556,
-    "best_val_macro_f1": 0.036364
+    "best_val_acc": 0.722222,
+    "best_val_macro_f1": 0.724048
   },
   "best_model": "Random Forest",
   "n_fitur": 128,
   "n_train": 324,
   "n_val": 36,
-  "durasi_detik": 0.52
+  "durasi_detik": 0.88
 }
