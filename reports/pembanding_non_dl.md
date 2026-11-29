@@ -18,11 +18,11 @@ Model deep learning menerima representasi spektrogram Log-mel berdimensi `[64, W
 ## 2. Tabel Performa Pembanding pada Data Validasi
 | Algoritma Pembanding | Parameter Utama | Val Accuracy | Val Macro-F1 | Waktu Pelatihan |
 |---|---|---|---|---|
-| **Random Forest** | `n_estimators=100`, max_depth=None | 0.0556 (5.6%) | 0.0364 | < 1 detik |
-| **SVM (RBF Kernel)** | `C=1.0`, `gamma='scale'`, StandardScaler | 0.0556 (5.6%) | 0.0174 | < 1 detik |
+| **Random Forest** | `n_estimators=100`, max_depth=None | 0.7222 (72.2%) | 0.7240 | < 1 detik |
+| **SVM (RBF Kernel)** | `C=1.0`, `gamma='scale'`, StandardScaler | 0.6389 (63.9%) | 0.6529 | < 1 detik |
 
 ---
 
 ## 3. Catatan Batas Bawah (*Baseline Threshold*) untuk Tim
-- Nilai performa pembanding non-DL terbaik saat ini adalah **Macro-F1 0.0364** (Random Forest).
+- Nilai performa pembanding non-DL terbaik saat ini adalah **Macro-F1 0.7240** (Random Forest).
 - Nilai ini menjadi batas bawah (*benchmark*) yang wajib dilampaui oleh kelima arsitektur Deep Learning tim (CNN, TL, RNN, Transformer, AE) ketika dilatih menggunakan data primer meja uji.
