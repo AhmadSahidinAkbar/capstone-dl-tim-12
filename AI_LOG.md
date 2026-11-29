@@ -7,3 +7,5 @@ melainkan "mengerti atau tidak" — isi kolom terakhir dengan apa yang Anda ubah
 | Tanggal | Siapa (NIM) | Alat | Untuk apa | Apa yang diubah dari keluarannya |
 |---|---|---|---|---|
 | 2026-10-30 | 122450044 | ChatGPT | Contoh boilerplate fungsi ekstraksi Log-mel 64 pita dengan Librosa untuk audio 16 kHz | Menyesuaikan parameter `n_mels=64`, `n_fft=1024`, dan `hop_length` agar menghasilkan dimensi array yang pas untuk durasi 1 detik sesuai spesifikasi meja uji |
+| 2026-11-11 | 123450053 | ChatGPT | Contoh kode dasar klasifikasi sekuens dengan `nn.GRU` di PyTorch | Menyesuaikan ukuran input menjadi `[32, 64]` (32 frame waktu, 64 pita mel), output menjadi 10 kelas, menambahkan `clip_grad_norm_`, serta menyambungkannya ke `src.protokol.data.muat()` dan `src.common.evaluate` |
+| 2026-11-26 | 123450053 | ChatGPT | Contoh kode NumPy untuk menghitung akurasi per kategori/penutur | Memfilter label dan prediksi memakai indeks validasi dari `src.common.split.indeks()` agar sesuai dengan data validasi tim (`n_val = 36`) |
