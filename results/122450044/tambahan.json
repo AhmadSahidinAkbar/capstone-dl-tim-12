@@ -1,0 +1,15 @@
+{
+  "jalur": "cnn",
+  "seed": 3,
+  "geser": 2,
+  "laju": "efektif",
+  "augmentasi": "tidak",
+  "parameter": 40618,
+  "latensi_ms": 1.922,
+  "val_acc_kipas_0": 0.15,
+  "val_acc_kipas_255": 0.3571,
+  "val_akurasi_per_penutur": 0.2353,
+  "val_akurasi_penutur": {
+    "P06": 0.2353
+  }
+}
