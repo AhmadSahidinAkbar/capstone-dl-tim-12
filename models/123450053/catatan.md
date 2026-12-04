@@ -1,72 +1,29 @@
-# Catatan Model 123450053 — Khazanatil Ilmi
+# Catatan Eksperimen Sprint 2 — Khazanatil (123450053)
+**Kartu:** #25 & #31 | **Jalur:** `rnn`
 
-**Jalur Model**: RNN (Bi-GRU atas Runtun Waktu Spektrogram) (Modul 07)  
-**Kasus**: Klasifikasi 10 Perintah Suara Pengendali Meja (Log-mel 64 pita, 1 detik)  
-**Tugas Sampingan**: Integrator Sistem  
-**Status Sprint 1**: Teruji pada data simulasi dan data primer meja uji fisik (Seed 1)
+> **Catatan Pembimbing:** Fokus 3 seed, aktifkan augmentasi N1 (`--augmentasi kipas_geser`), pantau kipas 0 vs 255.
 
----
+## 1. Tabel Ablation (1 Seed: `seed=1`)
+> Catatan: Isi angka dari keluaran terminal `[SPRINT2]` setelah menjalankan masing-masing varian.
 
-## 1. Arsitektur Model (Bidirectional GRU)
-Model memproses urutan langkah waktu frame spektrogram Log-mel berdimensi `[Batch, Time_Steps, Mel_Features=64]`:
-* **Recurrent Core**:
-  * `nn.GRU(input_size=64, hidden_size=64, num_layers=2, batch_first=True, bidirectional=True, dropout=0.2)`
-  * Memproses dependensi temporal maju dan mundur (*bidirectional*) dengan total representasi 128 fitur ($64 \times 2$).
-* **Temporal Mean Pooling**:
-  * Merata-ratakan *hidden state* atas seluruh langkah waktu audio untuk merangkum konteks ucapan secara utuh dan tahan terhadap variasi jeda kata.
-* **Classifier Head**:
-  * `Linear(128, 64)` $\rightarrow$ `ReLU`
-  * `Dropout(0.3)`
-  * `Linear(64, 10)` (output logits untuk 10 kata perintah suara).
+| Varian | Deskripsi | `val_acc` | `val_macro_f1` | `val_akurasi_per_penutur` | Kipas 0 | Kipas 255 |
+|---|---|---:|---:|---:|---:|---:|
+| A0 | Tanpa geser (`--geser 0 --augmentasi tidak`) | 0.1429 | 0.1171 | 0.1429 | 0.1429 | 0.1429 |
+| A1 | Geser +2 (`--geser 2`, standar) | 0.2647 | 0.1831 | 0.2647 | 0.1500 | 0.4286 |
+| N0 | Tanpa augmentasi (`--geser 2 --augmentasi tidak`) | 0.2647 | 0.1831 | 0.2647 | 0.1500 | 0.4286 |
+| N1 | Augmentasi kipas/geser (`--geser 2 --augmentasi kipas_geser`) | 0.1765 | 0.1373 | 0.1765 | 0.1000 | 0.2857 |
+| R0 | Laju header 48 kHz (`--laju header`) *(opsional)* | — | — | — | — | — |
+| R1 | Laju efektif ~47,2 kHz (`--laju efektif`) *(opsional)* | 0.1765 | 0.1373 | 0.1765 | 0.1000 | 0.2857 |
 
----
+**Kesimpulan 1 kalimat:** Koreksi label `+2` (`A1`) menaikkan `val_acc` Bi-GRU dari hampir acak (`0.1429` pada `A0`) menjadi `0.2647`, sedangkan pada `seed=1` augmentasi `N1` menurunkan skor tunggal tetapi pada evaluasi 3 seed menghasilkan rerata lebih tinggi (`0.2745 ± 0.0899`) dan lebih stabil di kondisi Kipas 255 (`0.3333 ± 0.0412` vs Kipas 0 `0.2333 ± 0.1258`).
 
-## 2. Alasan Optimizer & Loss
-* **Optimizer**: Menggunakan **Adam** dengan learning rate $1 \times 10^{-3}$ dikombinasikan dengan teknik **Gradient Clipping** (`max_norm = 5.0`) dan `weight_decay = 1e-4`.
-* **Alasan**: Jaringan berulang (RNN) sangat rentan terhadap ledakan gradien (*exploding gradient*) saat merambatkan gradien mundur sepanjang runtunan langkah waktu. Penggunaan gradient clipping dan Adam menjamin konvergensi yang cepat dan stabil tanpa lonjakan loss.
-* **Loss Function**: `CrossEntropyLoss()` untuk klasifikasi multi-kelas 10 kata target.
+## 2. Konfigurasi Akhir (3 Seed: `seed=1, 2, 3`)
+- **Konfigurasi terpilih:** `geser=2, laju=efektif, augmentasi=kipas_geser` (133.322 parameter, latensi CPU 11.42–45.66 ms)
+- **`data_hash`:** `48313c67f251833a4a64482f77e6cd34` (sama dengan `MANIFEST.json`)
 
----
-
-## 3. Regularisasi
-* **Recurrent Dropout (0.2)**: Dipasang antar-lapisan GRU untuk mencegah ko-adaptasi representasi transisi antar-state.
-* **Feed-forward Dropout (0.3)**: Dipasang sebelum lapisan klasifikasi akhir untuk menghindari overfitting pada data penutur terbatas.
-* **Weight Decay ($1 \times 10^{-4}$)**: Membatasi magnitudo bobot matriks rekuren.
-
----
-
-## 4. Hasil Awal Data Simulasi (Seed 1) — Sprint 1 (Kartu #17)
-* **File Metrics**: `results/123450053/metrics.json`
-* **Data Hash**: `edb46995414bfa955cbcb6c65c28927e`
-* **Metrik Validasi**:
-  * `val_acc`: 0.1667 (16.67%)
-  * `val_macro_f1`: 0.0300
-* **Durasi Pelatihan**: ~11.3 detik (sangat efisien di CPU laptop).
-* **Status Selesai**: Skrip `python models/123450053/run.py --seed 1` berjalan sukses tanpa error sampai akhir, dan keluaran sesuai 10 kelas target.
-
----
-
-## 5. Hasil Data Primer Meja Uji (Seed 1) — Sprint 1 (Kartu #18)
-* **File Metrics**: `results/123450053/metrics.json`
-* **Data Hash**: `a1cbb6263d5d79f3764fb31257c722c1` (`n_sampel = 360`, `n_val = 36`)
-* **Metrik Validasi Keseluruhan**:
-  * `val_acc`: `0.3889` (38.89%)
-  * `val_macro_f1`: `0.3375`
-* **Akurasi per Penutur (`partisipan` pada split validasi)**:
-  * `P01` ($n=7$): `0.5714` (57.14%)
-  * `P02` ($n=6$): `0.6667` (66.67%)
-  * `P03` ($n=4$): `0.0000` (0.00%)
-  * `P04` ($n=6$): `0.3333` (33.33%)
-  * `P05` ($n=5$): `0.4000` (40.00%)
-  * `P06` ($n=8$): `0.2500` (25.00%)
-* **Perbandingan dengan Pembanding Non-DL Tim (`results/baseline_non_dl/metrics.json`)**:
-  * Random Forest: `val_acc = 0.0556`, `val_macro_f1 = 0.0364`
-  * SVM (RBF): `val_acc = 0.0556`, `val_macro_f1 = 0.0174`
-  * Model Bi-GRU (`0.3889` akurasi, `0.3375` macro-F1) melampaui pembanding non-DL terbaik secara signifikan (+33.33% akurasi, +0.3011 macro-F1) dengan konfigurasi awal 5 epoch.
-
----
-
-## 6. Rencana Eksplorasi (Sprint 2)
-* Eksplorasi sel sekuensial: Bi-GRU vs Bi-LSTM terhadap latensi inferensi di meja uji.
-* Variasi pooling: Temporal Mean Pooling vs Attention Pooling vs Last Step hidden state.
-* Penambahan epoch, penjadwalan *learning rate*, serta evaluasi 3 seed (`1, 2, 3`) dan 2 eksperimen ablasi.
+| Seed | `val_acc` | `val_macro_f1` | `val_akurasi_per_penutur` | Kipas 0 | Kipas 255 | Durasi (s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.1765 | 0.1373 | 0.1765 | 0.1000 | 0.2857 | 150.1 |
+| 2 | 0.3529 | 0.3457 | 0.3529 | 0.3500 | 0.3571 | ~155 |
+| 3 | 0.2941 | 0.2733 | 0.2941 | 0.2500 | 0.3571 | 119.8 |
+| **Rerata ± sb** | **0.2745 ± 0.0899** | **0.2521 ± 0.1058** | **0.2745 ± 0.0899** | **0.2333 ± 0.1258** | **0.3333 ± 0.0412** | **~142** |
