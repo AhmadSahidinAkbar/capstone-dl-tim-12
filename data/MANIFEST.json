@@ -1,13 +1,66 @@
 {
-  "sumber": "Rekaman Meja Uji 5 Volt Fisik (16 Nov 2026, Sesi 126)",
-  "berkas": [
-    "data/audio_primer_16khz.npz"
+  "sumber": "Kartu Data meja di Papan Tim Workbench: arsip tim12_sesi-20261116-175655 (label) + rekaman web tim12_web-20261116-175659-113b (audio)",
+  "sesi": [
+    "web-20261116-175659-113b",
+    "sesi-20261116-175655"
   ],
-  "catatan": "Data primer meja uji fisik 6 partisipan (P01-P06), 10 kata perintah suara, 2 taraf bising kipas (0 dan 255), 3 ulangan (total 360 kondisi). Format masukan: Log-mel 64 pita frekuensi, 1 detik (16 kHz).",
-  "data_hash": "a1cbb6263d5d79f3764fb31257c722c1",
-  "n_sampel": 360,
-  "dimensi_fitur": [
-    64,
-    32
-  ]
+  "berkas": [
+    "data/web-20261116-175659-113b/audio/audio-0001.wav",
+    "data/web-20261116-175659-113b/audio/audio-0002.wav",
+    "data/web-20261116-175659-113b/audio/audio-0003.wav",
+    "data/web-20261116-175659-113b/audio/audio-0004.wav",
+    "data/web-20261116-175659-113b/audio/audio-0005.wav",
+    "data/web-20261116-175659-113b/audio/audio-0006.wav",
+    "data/web-20261116-175659-113b/audio/audio-0007.wav",
+    "data/web-20261116-175659-113b/audio/audio-0008.wav",
+    "data/web-20261116-175659-113b/audio/audio-0009.wav",
+    "data/web-20261116-175659-113b/audio/audio-0010.wav",
+    "data/web-20261116-175659-113b/audio/audio-0011.wav",
+    "data/web-20261116-175659-113b/audio/audio-0012.wav",
+    "data/web-20261116-175659-113b/audio/audio-0013.wav",
+    "data/web-20261116-175659-113b/audio/audio-0014.wav",
+    "data/web-20261116-175659-113b/audio/audio-0015.wav",
+    "data/web-20261116-175659-113b/audio/audio-0016.wav",
+    "data/web-20261116-175659-113b/audio/audio-0017.wav",
+    "data/web-20261116-175659-113b/audio/audio-0018.wav",
+    "data/web-20261116-175659-113b/audio/audio-0019.wav",
+    "data/web-20261116-175659-113b/audio/audio-0020.wav",
+    "data/web-20261116-175659-113b/audio/audio-0021.wav",
+    "data/web-20261116-175659-113b/audio_index.csv",
+    "data/web-20261116-175659-113b/peristiwa.csv",
+    "data/web-20261116-175659-113b/rekam-web.json",
+    "data/sesi-20261116-175655/aktuator.csv",
+    "data/sesi-20261116-175655/label.csv",
+    "data/sesi-20261116-175655/rencana.yaml"
+  ],
+  "sha256": {
+    "data/web-20261116-175659-113b/audio/audio-0001.wav": "075b93472e5448a334f485de967af89c8bfbe059c5de45b74a3f3339c909511d",
+    "data/web-20261116-175659-113b/audio/audio-0002.wav": "7ca757935c6d91aee4902d40d9cf3c3cba27a9c320f5e181b6336eed0509da47",
+    "data/web-20261116-175659-113b/audio/audio-0003.wav": "f613a07cd4ec3e86793ede2e44dbc9e2e282d5389f6e41cf339329520322ad24",
+    "data/web-20261116-175659-113b/audio/audio-0004.wav": "dc2b175135969522797b09ce4b939d72120e3c59b374a913035d73140f2a70f1",
+    "data/web-20261116-175659-113b/audio/audio-0005.wav": "0db88b4f7120e93f258ab0bbf647721a8ff6a63049f43666ef312cafda5fc9b8",
+    "data/web-20261116-175659-113b/audio/audio-0006.wav": "2607ff2699de6bd12812d907227be09ffac9a0f598d783bc606171edd68c72f6",
+    "data/web-20261116-175659-113b/audio/audio-0007.wav": "33e20a5255c9ee1117dfa529004ff9dda52de49a12c8b733c181ddd596b3ab57",
+    "data/web-20261116-175659-113b/audio/audio-0008.wav": "f115a801bac9f40422c8aa798df122a59f110b368c9ab0aa3a0d33614e7f35c3",
+    "data/web-20261116-175659-113b/audio/audio-0009.wav": "e71f0117e3cb95e74614cf0b2114f25c6a0a690741e45aa6bce3a6c500f97e13",
+    "data/web-20261116-175659-113b/audio/audio-0010.wav": "80b226f53511046b4c2a309006091e6e8d2bc97d342ef3d569280d523075ea17",
+    "data/web-20261116-175659-113b/audio/audio-0011.wav": "959e5502eaa27698c148f4a94dba09b20b9a52dc0ef95dd14040553ce1bf58ec",
+    "data/web-20261116-175659-113b/audio/audio-0012.wav": "40816b80099954fcffe257559c8974be8e9ddc8a0f9450bb67a0e96dd1e574dd",
+    "data/web-20261116-175659-113b/audio/audio-0013.wav": "916abdf290561e4185104244466a0f4b1d0de1a583552473fb19fbea63cd5d47",
+    "data/web-20261116-175659-113b/audio/audio-0014.wav": "f1cac7ba36169b3abcaff59d78f12dc32b9d475d1503b7867f963b34c6d7caac",
+    "data/web-20261116-175659-113b/audio/audio-0015.wav": "df1032dba6026d185c6b92368e8c27080f02c5def427fda0e833879bc5c3d123",
+    "data/web-20261116-175659-113b/audio/audio-0016.wav": "8c2b02509f28284e5f3062575accc5505d014b817e7e24c6e0c2d3e15a8ddc58",
+    "data/web-20261116-175659-113b/audio/audio-0017.wav": "6e6f77c74eeb2cefa8596ad37b3618adcfdf6256f40b036c33ee629e31c35c32",
+    "data/web-20261116-175659-113b/audio/audio-0018.wav": "82aa56be8b9d005a5baa2010fbf037b73fe60dcb52731d9184f232e31b3748be",
+    "data/web-20261116-175659-113b/audio/audio-0019.wav": "026019d03637ad00a4c93ea25b57b62e9e4c6821daa763e96faa29182fdf60a0",
+    "data/web-20261116-175659-113b/audio/audio-0020.wav": "93edffb9e2b3d0284e93a1ba49d473357126b9248e70795429fc41efdda0aee8",
+    "data/web-20261116-175659-113b/audio/audio-0021.wav": "de4f6e7b2acbb415995ffbbfd36f571b643be7a06c8cf500ca4408d14a5f95c7",
+    "data/web-20261116-175659-113b/audio_index.csv": "87ce771a41b62a8fe26aa89f2bb22058f69cd0a12c7c067bfe32b89ab47d8372",
+    "data/web-20261116-175659-113b/peristiwa.csv": "4146d0cef5c7aae83ba040bd02429f07febc63aa514e00c6ec12b011e966bf05",
+    "data/web-20261116-175659-113b/rekam-web.json": "4d48963cd539c3c063954de219e9257a4b3412a8c58d0d0c2771c404744654d1",
+    "data/sesi-20261116-175655/aktuator.csv": "9ae8f05696fec9bf9961a0f23da766932af05b73e380332fd74b26184913f7a7",
+    "data/sesi-20261116-175655/label.csv": "29e77379e04f2b168a723bb29ce98bb34c4f4019322993188db1515ad56c6e7f",
+    "data/sesi-20261116-175655/rencana.yaml": "84b64fa5dbe0937e0873fc2d99ac0c3a98da4daa590bd36eea49e6b00a47840a"
+  },
+  "catatan": "24 berkas dari web-20261116-175659-113b; ekstrak arsip sesi ke data/web-20261116-175659-113b/ (perekam rekam-web (peramban), dibuat 2026-11-16T18:17); 3 berkas dari sesi-20261116-175655; ekstrak arsip sesi ke data/sesi-20261116-175655/ (perekam 1.13, dibuat 2026-11-16T18:17:29.627)"
 }

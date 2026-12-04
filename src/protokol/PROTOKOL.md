@@ -1,49 +1,31 @@
-# Protokol evaluasi tim — Tim 12 (SmartDesk)
-
-Diisi Penjaga Data & Evaluasi pada Sprint 0, digabung ke `main` lewat *pull request* yang
-disetujui pembimbing, lalu **dibekukan**. Perubahan setelah itu hanya lewat *pull request*
-baru yang disetujui pembimbing.
+# Protokol evaluasi tim — Tim 12: Perintah suara pengendali meja
 
 | Butir | Isi |
 |---|---|
-| Kasus (dari kartu Kasus tim) | Perintah suara pengendali meja (10 kata) |
-| Sumber dataset | Rekaman data primer meja uji (mikrofon 16 kHz) & https://github.com/sains-data/capstone-dl-2026-starter |
-| Jenis tugas (`TUGAS`) | klasifikasi |
-| Target / label | 10 kata (`nyalakan`, `matikan`, `kipas`, `lampu`, `pompa`, `naik`, `turun`, `berhenti`, `ya`, `batal`) + diam/bising latar |
-| Ukuran data latih / validasi / uji | 6 partisipan manual (P01–P06), 3 ulangan per kondisi, durasi 2.5 detik (1 detik awal dibuang) |
-| Cara split | GroupKFold berbasis identitas penutur/partisipan (P01–P06) |
-| Metrik utama untuk komparasi | macro-F1 dan akurasi per penutur |
-| Praproses yang sama untuk semua model | Pemotongan 1 detik pertama tiap rekaman, ekstraksi Log-mel spektrogram 64 pita frekuensi (1 detik, 16 kHz), normalisasi dihitung hanya dari data latih (tanpa data leakage) |
-| Anggaran komputasi per run | ≤ 20 menit CPU laptop |
-| Evaluasi data uji | Sekali, oleh Penjaga Data & Evaluasi, pada sprint terakhir (`--final`) |
-| `data_hash` saat dibekukan | `edb46995414bfa955cbcb6c65c28927e` |
+| Kasus | Mengenali 10 kata perintah dari ucapan, dengan kipas sebagai bising |
+| Sumber dataset | Label: sesi meja `web-20261116-175659-113b + sesi-20261116-175655` (16 Nov 2026). Audio: rekaman web `web-20261116-175659-113b` (laptop tim, peramban). Berkas + sha256 di `data/MANIFEST.json` |
+| Jenis tugas (`TUGAS`) | klasifikasi 10 kelas |
+| Label | kata kondisi ke-(j−2) untuk peristiwa ucapan di kondisi ke-j (geser isyarat +2; uji pencocokan 0,50 vs ≤ 0,10) |
+| Masukan | log-mel 64 pita, jendela 1 s di sekitar pusat peristiwa ucapan |
+| Penyimpangan dari rencana | contoh dari peristiwa ucapan (bukan potongan per kondisi); audio dari rekaman web; tanpa kelas "diam/lain" |
+| Satuan pemisahan | **Penutur**: uji P01, P02; validasi P06; latih P03, P04, P05 (`split.indeks` seed 2026) |
+| Ukuran latih / validasi / uji | 110 / 34 / 73 kata |
+| Metrik utama | akurasi per penutur (rata-rata akurasi tiap penutur); macro-F1; per keadaan kipas |
+| Praproses | normalisasi per pita dari data latih saja |
+| Anggaran komputasi | ≤ 20 menit CPU laptop per jalur per seed |
+| Evaluasi data uji | Sekali, sprint terakhir |
+| `data_hash` | `48313c67f251833a4a64482f77e6cd34` |
 
-Disetujui pembimbing pada: (Menunggu konfirmasi Pull Request pembimbing)
+## Perubahan dari Sprint 1 (Koreksi Protokol #29)
 
----
+1. **Sumber & Bentuk Masukan:** Beralih dari `data/audio_primer_16khz.npz` (`[N, 64, 32]`) ke rekaman web kontinu `web-20261116-175659-113b` + label `sesi-20261116-175655` pada laju sampel efektif (`~47240 Hz`), menghasilkan log-mel `[N, 1, 64, 98]`.
+2. **Koreksi Label (+2):** Label kata diambil pada kondisi ke-`(j - 2)` untuk peristiwa ucapan di kondisi ke-`j` (`GESER_ISYARAT = 2`).
+3. **Pemisahan Per Penutur (Anti-Leakage):** Beralih dari split acak menjadi split per penutur (`latih: P03, P04, P05` = 110 kata; `val: P06` = 34 kata; `uji: P01, P02` = 73 kata belum disentuh).
+4. **Sakelar Ablation di `src/protokol/data.py`:**
+   - `geser_isyarat=0` (`A0`, tanpa geser) vs `geser_isyarat=2` (`A1`, default Sprint 2).
+   - `kontinu=False` (`R0`, 48000 Hz header) vs `kontinu=True` (`R1`, ~47240 Hz kontinu, default Sprint 2).
 
-## Modul Pemotong Jendela Audio (Kartu #4)
+## Batas protokol ini
 
-Sesuai rancangan kasus tim, setiap kondisi rekaman meja berdurasi 2,5 detik (16 kHz). Sebelum diubah menjadi spektrogram Log-mel 64 pita, audio harus dipotong menjadi jendela tepat 1,0 detik (16.000 sampel).
-
-### Letak Berkas
-Fungsi pemotong diletakkan di:
-`src/common/pemotong.py`
-
-### Alur Pemotongan
-1. **Pembuangan Awal**: Membuang 1,0 detik pertama rekaman (16.000 sampel) untuk mengeliminasi gangguan transisi alat/relay dan suara klik awal.
-2. **Deteksi Ucapan Berbasis Energi**: Menggunakan *Short-Time Energy* (frame 25 ms, hop 10 ms) pada sisa sinyal (1,5 detik) untuk mendeteksi posisi energi tertinggi ucapan kata target.
-3. **Penjendelaan 1 Detik**: Mengambil interval 1,0 detik di sekitar ucapan. Kata pendek seperti *"ya"* dijamin tidak terpotong karena jendela dipusatkan di sekitar puncak energi.
-4. **Padding Otomatis**: Jika durasi sinyal kurang dari 1,0 detik, dilakukan *zero-padding* otomatis pada akhir sinyal.
-
-### Contoh Pemanggilan Kode
-```python
-from src.common.pemotong import potong_jendela_audio, potong_batch
-
-# Untuk sinyal tunggal 1D (misal dari berkas rekaman kondisi)
-sinyal_1detik = potong_jendela_audio(sinyal_mentah, sr=16000, durasi_buang_awal=1.0, durasi_jendela=1.0)
-assert len(sinyal_1detik) == 16000
-
-# Untuk pemrosesan batch banyak rekaman
-matriks_audio = potong_batch(daftar_sinyal, sr=16000)  # output: [N, 16000]
-```
+Peristiwa ucapan + geser tetap tidak sempurna: sebagian kondisi tidak menghasilkan peristiwa, sebagian peristiwa
+mungkin dua kata yang tergabung. Sebagian kecil label latih kemungkinan salah.
