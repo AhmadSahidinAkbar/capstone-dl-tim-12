@@ -1,0 +1,53 @@
+{
+  "n_kondisi": 360,
+  "per_partisipan": {
+    "P01": 60,
+    "P02": 60,
+    "P03": 60,
+    "P04": 60,
+    "P05": 60,
+    "P06": 60
+  },
+  "peristiwa_per_partisipan": {
+    "P01": 38,
+    "P02": 36,
+    "P03": 36,
+    "P04": 40,
+    "P05": 35,
+    "P06": 35
+  },
+  "peristiwa": 220,
+  "contoh": 217,
+  "info": {
+    "peristiwa": 220,
+    "dikeluarkan": 3
+  },
+  "per_kelas": {
+    "nyalakan": 21,
+    "matikan": 25,
+    "kipas": 25,
+    "lampu": 24,
+    "pompa": 25,
+    "naik": 15,
+    "turun": 19,
+    "berhenti": 19,
+    "ya": 21,
+    "batal": 23
+  },
+  "uji_geser": {
+    "0": 0.095,
+    "1": 0.082,
+    "2": 0.502,
+    "3": 0.101,
+    "4": 0.05
+  },
+  "geser_terbaik": 2,
+  "lantai_dbfs": -54.1,
+  "mik": "Microphone (NYK NEMESIS USB MIC) (0bda:5825)",
+  "jam_ketelitian_ms": 239,
+  "wifi_putus": 0,
+  "celah_tampak_s": 18.9,
+  "laju_efektif": 47239.6,
+  "audio_mulai_s": -10.1,
+  "audio_sisa_s": 7.3
+}

@@ -1,13 +1,9 @@
-"""Kerangka run.py untuk Kharisma Mustika Sari (123450034)
-Jalur: Transfer Learning / Fine-Tuning (Modul 06)
-Kasus: Perintah Suara Pengendali Meja 10 Kata (Log-mel 64 pita, 1 detik)
-Tugas Sampingan: Penjaga Data & Evaluasi
-"""
+﻿"""Transfer Learning dan ablation protokol data."""
 from __future__ import annotations
 
 import argparse
+import json
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -16,14 +12,15 @@ import numpy as np
 
 AKAR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AKAR))
+
 from src.protokol import data
+from src.common import manifest, split
 
 NIM = "123450034"
 JALUR = "tl"
 
 
-def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray | None]:
-    """Transfer Learning menggunakan backbone representasi fitur pralatih."""
+def latih_dan_prediksi(seed: int, protokol: str):
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
@@ -31,96 +28,146 @@ def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray |
     torch.manual_seed(seed)
     np.random.seed(seed)
 
-    Xtr, ytr, Xva, _, Xte, _ = data.muat()
+    if protokol == "sebelum":
+        Xtr, ytr, Xva, yva, _, _ = data.muat(
+            standar=True, geser_isyarat=0, kontinu=False
+        )
+    else:
+        Xtr, ytr, Xva, yva, _, _ = data.muat(
+            standar=True, geser_isyarat=2, kontinu=True
+        )
 
-    def ke_tensor_tl(X):
-        # Konversi ke bentuk 3-channel pseudo-RGB untuk kompatibilitas backbone transfer learning
+    def ke_tensor(X):
         arr = np.asarray(X, dtype=np.float32)
         if arr.ndim == 2:
             arr = arr.reshape(len(arr), 1, 64, -1)
         elif arr.ndim == 3:
             arr = arr[:, np.newaxis, :, :]
-        # Replikasi 1 channel Log-mel menjadi 3 channel (B, 3, 64, T)
-        arr_3ch = np.repeat(arr, 3, axis=1)
-        return torch.tensor(arr_3ch)
+        arr = np.repeat(arr, 3, axis=1)
+        return torch.tensor(arr, dtype=torch.float32)
 
-    X_train, y_train = ke_tensor_tl(Xtr), torch.tensor(np.asarray(ytr, dtype=np.int64))
-    X_val = ke_tensor_tl(Xva)
-    X_test = ke_tensor_tl(Xte) if final and Xte is not None else None
+    X_train = ke_tensor(Xtr)
+    y_train = torch.tensor(np.asarray(ytr, dtype=np.int64), dtype=torch.long)
+    X_val = ke_tensor(Xva)
 
-    # Arsitektur Transfer Learning Feature Extractor (Backbone + Head Classifier)
     class AudioTransferClassifier(nn.Module):
         def __init__(self, num_classes=10):
             super().__init__()
-            # Feature extractor convolutional blocks (mengadaptasi pola arsitektur pralatih)
             self.features = nn.Sequential(
-                nn.Conv2d(3, 32, kernel_size=3, padding=1),
+                nn.Conv2d(3, 32, 3, padding=1),
                 nn.BatchNorm2d(32),
                 nn.ReLU(inplace=True),
                 nn.MaxPool2d(2, 2),
-                nn.Conv2d(32, 64, kernel_size=3, padding=1),
+                nn.Conv2d(32, 64, 3, padding=1),
                 nn.BatchNorm2d(64),
                 nn.ReLU(inplace=True),
-                nn.AdaptiveAvgPool2d((4, 4))
+                nn.AdaptiveAvgPool2d((4, 4)),
             )
-            # Classification head yang di-fine-tune
             self.classifier = nn.Sequential(
                 nn.Linear(64 * 4 * 4, 128),
                 nn.ReLU(inplace=True),
                 nn.Dropout(0.3),
-                nn.Linear(128, num_classes)
+                nn.Linear(128, num_classes),
             )
 
         def forward(self, x):
-            f = self.features(x)
-            f = torch.flatten(f, 1)
-            return self.classifier(f)
+            x = self.features(x)
+            return self.classifier(torch.flatten(x, 1))
 
-    model = AudioTransferClassifier(num_classes=10)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=0.0005, weight_decay=1e-4)
+    model = AudioTransferClassifier()
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=0.0005, weight_decay=1e-4
+    )
 
-    # Siklus pelatihan cepat (anggaran CPU <= 20 menit)
     model.train()
-    batch_size = 32
-    n = len(X_train)
     for _ in range(5):
-        perm = np.random.permutation(n)
-        for i in range(0, n, batch_size):
-            idx = perm[i:i + batch_size]
+        perm = np.random.permutation(len(X_train))
+        for i in range(0, len(perm), 32):
+            idx = perm[i:i + 32]
             optimizer.zero_grad()
-            out = model(X_train[idx])
-            loss = F.cross_entropy(out, y_train[idx])
+            loss = F.cross_entropy(model(X_train[idx]), y_train[idx])
             loss.backward()
             optimizer.step()
 
     model.eval()
     with torch.no_grad():
-        pred_val = model(X_val).argmax(1).cpu().numpy()
-        pred_test = model(X_test).argmax(1).cpu().numpy() if X_test is not None else None
+        pred = model(X_val).argmax(1).cpu().numpy()
 
-    return pred_val, pred_test
+    return pred, np.asarray(yva)
 
 
-def main() -> None:
+def hitung_metrik(y, pred):
+    y = np.asarray(y).astype(np.int64).ravel()
+    pred = np.asarray(pred).astype(np.int64).ravel()
+
+    if len(y) != len(pred):
+        raise ValueError(
+            f"Jumlah label ({len(y)}) dan prediksi ({len(pred)}) berbeda"
+        )
+
+    acc = float((y == pred).mean())
+    kelas = np.unique(np.concatenate([y, pred]))
+    skor_f1 = []
+
+    for c in kelas:
+        tp = int(((pred == c) & (y == c)).sum())
+        fp = int(((pred == c) & (y != c)).sum())
+        fn = int(((pred != c) & (y == c)).sum())
+        skor_f1.append(2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.0)
+
+    return {
+        "val_acc": round(acc, 6),
+        "val_macro_f1": round(float(np.mean(skor_f1)), 6),
+    }
+
+
+def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--final", action="store_true", help="sprint terakhir: evaluasi data uji sekali")
     ap.add_argument("--perangkat", default="cpu laptop")
+    ap.add_argument(
+        "--protokol", choices=["sebelum", "sesudah"], default="sesudah"
+    )
+    ap.add_argument(
+        "--final", action="store_true",
+        help="Tidak digunakan untuk ablation Sprint 2"
+    )
     a = ap.parse_args()
-    t0 = time.time()
-    pred_val, pred_test = latih_dan_prediksi(a.seed, a.final)
-    durasi = time.time() - t0
+
+    if a.final:
+        ap.error("Jangan gunakan --final pada pengujian ablation Sprint 2")
+
+    mulai = time.time()
+    pred, y_val = latih_dan_prediksi(a.seed, a.protokol)
+    durasi = time.time() - mulai
+
+    metrik = hitung_metrik(y_val, pred)
+
     out = AKAR / "results" / NIM
     out.mkdir(parents=True, exist_ok=True)
-    np.save(out / "pred_val.npy", np.asarray(pred_val))
-    perintah = [sys.executable, "-m", "src.common.evaluate", "--nim", NIM, "--model", JALUR, "--seed", str(a.seed),
-                "--pred-val", str(out / "pred_val.npy"), "--durasi", f"{durasi:.1f}", "--perangkat", a.perangkat]
-    if pred_test is not None:
-        np.save(out / "pred_test.npy", np.asarray(pred_test))
-        perintah += ["--pred-test", str(out / "pred_test.npy")]
-    env = os.environ.copy()
-    env["PYTHONUTF8"] = "1"
-    subprocess.run(perintah, check=True, cwd=AKAR, env=env)
+
+    np.save(out / f"pred_val_{a.protokol}.npy", pred)
+
+    hasil = {
+        "metrik": metrik,
+        "seed": int(a.seed),
+        "data_hash": manifest.data_hash(f"split:{split.SEED_SPLIT}".encode()),
+        "perangkat": a.perangkat,
+        "model": JALUR,
+        "n_val": int(len(y_val)),
+        "n_test": 0,
+        "durasi_detik": round(durasi, 2),
+        "protokol_ablation": a.protokol,
+    }
+
+    berkas = out / f"metrics_{a.protokol}.json"
+    berkas.write_text(
+        json.dumps(hasil, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+    print(json.dumps(hasil, indent=2, ensure_ascii=False))
+    print(f"Hasil disimpan: {berkas.relative_to(AKAR)}")
 
 
 if __name__ == "__main__":
