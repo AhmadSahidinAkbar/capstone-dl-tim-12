@@ -1,12 +1,11 @@
-﻿"""Transfer Learning dan ablation protokol data."""
+﻿"""Transfer Learning MobileNetV3 Small untuk Sprint 2."""
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import sys
 import time
 from pathlib import Path
+import sys
 
 import numpy as np
 
@@ -20,13 +19,18 @@ NIM = "123450034"
 JALUR = "tl"
 
 
-def latih_dan_prediksi(seed: int, protokol: str):
+def latih_dan_prediksi(seed, protokol, augmentasi):
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
+    from torchvision.models import (
+        mobilenet_v3_small,
+        MobileNet_V3_Small_Weights,
+    )
 
     torch.manual_seed(seed)
     np.random.seed(seed)
+    torch.set_num_threads(2)
 
     if protokol == "sebelum":
         Xtr, ytr, Xva, yva, _, _ = data.muat(
@@ -37,57 +41,99 @@ def latih_dan_prediksi(seed: int, protokol: str):
             standar=True, geser_isyarat=2, kontinu=True
         )
 
-    def ke_tensor(X):
+    def siapkan_tensor(X):
         arr = np.asarray(X, dtype=np.float32)
-        if arr.ndim == 2:
-            arr = arr.reshape(len(arr), 1, 64, -1)
-        elif arr.ndim == 3:
+        if arr.ndim == 3:
             arr = arr[:, np.newaxis, :, :]
-        arr = np.repeat(arr, 3, axis=1)
+        if arr.ndim != 4:
+            raise ValueError(f"Bentuk input tidak sesuai: {arr.shape}")
         return torch.tensor(arr, dtype=torch.float32)
 
-    X_train = ke_tensor(Xtr)
-    y_train = torch.tensor(np.asarray(ytr, dtype=np.int64), dtype=torch.long)
-    X_val = ke_tensor(Xva)
+    X_train = siapkan_tensor(Xtr)
+    y_train = torch.tensor(
+        np.asarray(ytr, dtype=np.int64), dtype=torch.long
+    )
+    X_val = siapkan_tensor(Xva)
 
-    class AudioTransferClassifier(nn.Module):
-        def __init__(self, num_classes=10):
+    class SpectrogramMobileNet(nn.Module):
+        def __init__(self):
             super().__init__()
-            self.features = nn.Sequential(
-                nn.Conv2d(3, 32, 3, padding=1),
-                nn.BatchNorm2d(32),
-                nn.ReLU(inplace=True),
-                nn.MaxPool2d(2, 2),
-                nn.Conv2d(32, 64, 3, padding=1),
-                nn.BatchNorm2d(64),
-                nn.ReLU(inplace=True),
-                nn.AdaptiveAvgPool2d((4, 4)),
+            self.backbone = mobilenet_v3_small(
+                weights=MobileNet_V3_Small_Weights.DEFAULT
             )
-            self.classifier = nn.Sequential(
-                nn.Linear(64 * 4 * 4, 128),
-                nn.ReLU(inplace=True),
-                nn.Dropout(0.3),
-                nn.Linear(128, num_classes),
+
+            for param in self.backbone.features.parameters():
+                param.requires_grad = False
+
+            for block in self.backbone.features[-2:]:
+                for param in block.parameters():
+                    param.requires_grad = True
+
+            jumlah_fitur = self.backbone.classifier[-1].in_features
+            self.backbone.classifier[-1] = nn.Linear(jumlah_fitur, 10)
+
+            self.register_buffer(
+                "mean",
+                torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+            )
+            self.register_buffer(
+                "std",
+                torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
             )
 
         def forward(self, x):
-            x = self.features(x)
-            return self.classifier(torch.flatten(x, 1))
+            x = torch.sigmoid(x)
+            x = x.repeat(1, 3, 1, 1)
+            x = F.interpolate(
+                x, size=(128, 128),
+                mode="bilinear", align_corners=False
+            )
+            x = (x - self.mean) / self.std
+            return self.backbone(x)
 
-    model = AudioTransferClassifier()
+    def geser_waktu(batch, batas=5):
+        hasil = batch.clone()
+        panjang = hasil.shape[-1]
+
+        for i in range(len(hasil)):
+            langkah = int(
+                torch.randint(-batas, batas + 1, (1,)).item()
+            )
+            if langkah > 0:
+                hasil[i, ..., langkah:] = batch[i, ..., :panjang-langkah]
+                hasil[i, ..., :langkah] = 0
+            elif langkah < 0:
+                hasil[i, ..., :panjang+langkah] = batch[i, ..., -langkah:]
+                hasil[i, ..., panjang+langkah:] = 0
+
+        return hasil
+
+    model = SpectrogramMobileNet()
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=0.0005, weight_decay=1e-4
+        filter(lambda p: p.requires_grad, model.parameters()),
+        lr=0.0001,
+        weight_decay=0.0001,
     )
 
     model.train()
-    for _ in range(5):
-        perm = np.random.permutation(len(X_train))
-        for i in range(0, len(perm), 32):
-            idx = perm[i:i + 32]
+    for epoch in range(10):
+        urutan = np.random.permutation(len(X_train))
+
+        for awal in range(0, len(urutan), 16):
+            indeks = urutan[awal:awal + 16]
+            xb = X_train[indeks]
+            yb = y_train[indeks]
+
+            if augmentasi == "time-shift":
+                xb = geser_waktu(xb)
+
             optimizer.zero_grad()
-            loss = F.cross_entropy(model(X_train[idx]), y_train[idx])
+            prediksi = model(xb)
+            loss = nn.functional.cross_entropy(prediksi, yb)
             loss.backward()
             optimizer.step()
+
+        print(f"Epoch {epoch + 1}/10 selesai")
 
     model.eval()
     with torch.no_grad():
@@ -105,7 +151,7 @@ def hitung_metrik(y, pred):
             f"Jumlah label ({len(y)}) dan prediksi ({len(pred)}) berbeda"
         )
 
-    acc = float((y == pred).mean())
+    akurasi = float((y == pred).mean())
     kelas = np.unique(np.concatenate([y, pred]))
     skor_f1 = []
 
@@ -113,54 +159,73 @@ def hitung_metrik(y, pred):
         tp = int(((pred == c) & (y == c)).sum())
         fp = int(((pred == c) & (y != c)).sum())
         fn = int(((pred != c) & (y == c)).sum())
-        skor_f1.append(2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 0.0)
+        penyebut = 2 * tp + fp + fn
+        skor_f1.append(2 * tp / penyebut if penyebut else 0.0)
 
     return {
-        "val_acc": round(acc, 6),
+        "val_acc": round(akurasi, 6),
         "val_macro_f1": round(float(np.mean(skor_f1)), 6),
     }
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--perangkat", default="cpu laptop")
-    ap.add_argument(
-        "--protokol", choices=["sebelum", "sesudah"], default="sesudah"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument(
+        "--protokol",
+        choices=["sebelum", "sesudah"],
+        default="sesudah",
     )
-    ap.add_argument(
-        "--final", action="store_true",
-        help="Tidak digunakan untuk ablation Sprint 2"
+    parser.add_argument(
+        "--augmentasi",
+        choices=["tidak", "time-shift"],
+        default="tidak",
     )
-    a = ap.parse_args()
+    parser.add_argument("--perangkat", default="cpu laptop")
+    parser.add_argument("--final", action="store_true")
+    args = parser.parse_args()
 
-    if a.final:
-        ap.error("Jangan gunakan --final pada pengujian ablation Sprint 2")
+    if args.final:
+        parser.error("Jangan gunakan --final pada eksperimen Sprint 2.")
 
     mulai = time.time()
-    pred, y_val = latih_dan_prediksi(a.seed, a.protokol)
+    pred, y_val = latih_dan_prediksi(
+        args.seed, args.protokol, args.augmentasi
+    )
     durasi = time.time() - mulai
-
     metrik = hitung_metrik(y_val, pred)
+    metrik.update(
+        data.metrik_tim(
+            y_val,
+            pred,
+            geser_isyarat=0 if args.protokol == "sebelum" else 2,
+            kontinu=args.protokol != "sebelum",
+        )
+    )
 
+    tag = f"{args.protokol}_{args.augmentasi}_seed{args.seed}"
     out = AKAR / "results" / NIM
     out.mkdir(parents=True, exist_ok=True)
 
-    np.save(out / f"pred_val_{a.protokol}.npy", pred)
+    np.save(out / f"pred_val_{tag}.npy", pred)
 
     hasil = {
         "metrik": metrik,
-        "seed": int(a.seed),
-        "data_hash": manifest.data_hash(f"split:{split.SEED_SPLIT}".encode()),
-        "perangkat": a.perangkat,
+        "seed": int(args.seed),
+        "data_hash": manifest.data_hash(
+            f"split:{split.SEED_SPLIT}".encode()
+        ),
+        "perangkat": args.perangkat,
         "model": JALUR,
+        "arsitektur": "MobileNetV3 Small pretrained ImageNet",
         "n_val": int(len(y_val)),
         "n_test": 0,
         "durasi_detik": round(durasi, 2),
-        "protokol_ablation": a.protokol,
+        "protokol": args.protokol,
+        "augmentasi": args.augmentasi,
     }
 
-    berkas = out / f"metrics_{a.protokol}.json"
+    berkas = out / f"metrics_{tag}.json"
     berkas.write_text(
         json.dumps(hasil, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",

@@ -1,0 +1,20 @@
+{
+  "metrik": {
+    "val_acc": 0.294118,
+    "val_macro_f1": 0.205831,
+    "val_akurasi_per_penutur": 0.2941,
+    "val_akurasi_penutur": {
+      "P06": 0.2941
+    }
+  },
+  "seed": 1,
+  "data_hash": "48313c67f251833a4a64482f77e6cd34",
+  "perangkat": "cpu laptop",
+  "model": "tl",
+  "arsitektur": "MobileNetV3 Small pretrained ImageNet",
+  "n_val": 34,
+  "n_test": 0,
+  "durasi_detik": 32.79,
+  "protokol": "sesudah",
+  "augmentasi": "tidak"
+}

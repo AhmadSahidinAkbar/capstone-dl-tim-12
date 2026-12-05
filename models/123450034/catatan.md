@@ -1,49 +1,92 @@
-# Catatan Model 123450034 — Kharisma Mustika Sari
+﻿# Catatan Model 123450034 — Kharisma Mustika Sari
 
-**Jalur Model**: Transfer Learning / Fine-Tuning (Modul 06)  
-**Kasus**: Klasifikasi 10 Perintah Suara Pengendali Meja (Log-mel 64 pita, 1 detik)  
-**Tugas Sampingan**: Penjaga Data & Evaluasi  
-**Status Sprint 1**: Kerangka model teruji pada data simulasi (Seed 1)
+**Jalur Model:** Transfer Learning / Fine-Tuning (Modul 06)  
+**Kasus:** Klasifikasi 10 Perintah Suara Pengendali Meja  
+**Arsitektur:** MobileNetV3 Small pretrained ImageNet  
+**Input:** Log-mel 64 pita, fitur kontinu 98 frame  
+**Status:** Eksperimen Sprint 2 — Kartu #24
 
----
+## 1. Arsitektur Model
 
-## 1. Arsitektur Model (Transfer Learning Feature Extractor)
-- Spektrogram Log-mel input 1-kanal berdimensi `[Batch, 1, 64, Waktu]` direplikasi menjadi pseudo-3-kanal `[Batch, 3, 64, Waktu]` agar kompatibel dengan topologi konvolusi transfer learning.
-- **Backbone Feature Extractor**:
-  - `Conv2d(3, 32, kernel_size=3, padding=1)` $\rightarrow$ `BatchNorm2d(32)` $\rightarrow$ `ReLU` $\rightarrow$ `MaxPool2d(2, 2)`
-  - `Conv2d(32, 64, kernel_size=3, padding=1)` $\rightarrow$ `BatchNorm2d(64)` $\rightarrow$ `ReLU` $\rightarrow$ `AdaptiveAvgPool2d((4, 4))`
-- **Classification Head (Fine-tuned)**:
-  - `Linear(64 * 4 * 4, 128)` $\rightarrow$ `ReLU`
-  - `Dropout(0.3)`
-  - `Linear(128, 10)` (output logits untuk 10 kata perintah suara).
+Model menggunakan MobileNetV3 Small dengan bobot pralatih ImageNet dari `torchvision`.
 
----
+- Input spektrogram satu kanal direplikasi menjadi tiga kanal.
+- Ukuran input diubah menjadi 128 × 128.
+- Normalisasi menggunakan mean dan standar deviasi ImageNet.
+- Seluruh backbone dibekukan pada awal pelatihan.
+- Dua blok fitur terakhir dibuka untuk fine-tuning.
+- Classification head diganti menjadi layer Linear dengan 10 keluaran kelas.
+- Optimizer: AdamW.
+- Learning rate: 0.0001.
+- Weight decay: 0.0001.
+- Epoch: 10.
+- Batch size: 16.
+- Loss: CrossEntropyLoss.
+- Perangkat: CPU laptop.
 
-## 2. Alasan Optimizer & Loss
-- Menggunakan **AdamW** dengan learning rate rendah ($5 \times 10^{-4}$) dan penalti `weight_decay = 1e-4`.
-- **Alasan**: Pada skema transfer learning, learning rate yang terlalu tinggi berisiko menyebabkan *catastrophic forgetting* pada representasi fitur umum. AdamW memisahkan peluruhan bobot (*weight decay*) dari pembaruan momen gradien sehingga bobot backbone tetap stabil saat lapisan classifier beradaptasi.
-- **Loss Function**: `CrossEntropyLoss()` untuk klasifikasi multi-kelas 10 kata target.
+## 2. Ablation Study Sprint 2
 
----
+Setiap variasi ablation dijalankan menggunakan satu seed. Metrik yang digunakan adalah akurasi validasi dan Macro F1.
 
-## 3. Regularisasi
-- Pemanfaatan **Batch Normalization** pada setiap blok konvolusi untuk menstabilkan distribusi aktivasi.
-- **Dropout (0.3)** pada classification head sebelum proyeksi ke 10 kelas output guna mencegah *co-adaptation* fitur.
-- **Weight decay** pada optimizer untuk mencegah overfitting pada jumlah sampel terbatas.
+### 2.1 Pengaruh Koreksi Label (+2)
 
----
+Membandingkan protokol sebelum dan sesudah koreksi label peristiwa.
 
-## 4. Hasil Awal Data Simulasi (Seed 1) — Sprint 1 (Kartu #15)
-- **File Metrics**: `results/123450034/metrics.json`
-- **Data Hash**: `edb46995414bfa955cbcb6c65c28927e`
-- **Metrik Validasi**:
-  - `val_acc`: 0.1667 (16.67%)
-  - `val_macro_f1`: 0.0286
-- **Durasi Pelatihan**: ~9.3 detik (sangat cepat, jauh di bawah anggaran $\le$ 20 menit CPU laptop).
-- **Status Selesai**: Skrip `python models/123450034/run.py --seed 1` berjalan tanpa error sampai akhir, dan dimensi output sesuai 10 kelas target.
+| Variasi | Pergeseran label | Seed | Akurasi validasi | Macro F1 |
+|---|---:|---:|---:|---:|
+| A0 — Sebelum koreksi | 0 | 1 | 11,43% | 5,48% |
+| A1 — Sesudah koreksi | +2 | 1 | 29,41% | 20,58% |
 
----
+**Kesimpulan:** Pada eksperimen seed 1, koreksi label +2 menghasilkan peningkatan akurasi sebesar 17,98 poin persentase dan Macro F1 sebesar 15,10 poin persentase. Jumlah sampel validasi berbeda (35 dan 34), sehingga perbandingan ini bersifat indikatif, bukan perbandingan berpasangan.
 
-## 5. Rencana Eksplorasi (Sprint 2)
-- Pencarian hyperparameter: unfreezing blok akhir vs freeze penuh, variasi learning rate (1e-3 vs 5e-4 vs 1e-4).
-- Ablation study: adaptasi conv layer pertama vs replikasi 3-kanal.
+### 2.2 Pengaruh Augmentasi Time-Shift
+
+Membandingkan pelatihan tanpa augmentasi dan dengan augmentasi pergeseran waktu.
+
+| Variasi | Augmentasi | Seed | Akurasi validasi | Macro F1 |
+|---|---|---:|---:|---:|
+| N0 | Tidak ada | 1 | 29,41% | 20,58% |
+| N1 | Time-shift ±5 frame | 1 | 20,59% | 15,12% |
+
+**Kesimpulan:** Time-shift belum meningkatkan performa pada seed 1. Oleh karena itu, konfigurasi tanpa augmentasi dipilih untuk eksperimen tiga seed.
+
+**Keterbatasan:** Augmentasi pencampuran fan-noise belum dilakukan karena segmen noise murni belum terverifikasi. Data kondisi kipas saat ujaran berlangsung tidak dianggap sebagai noise murni.
+
+## 3. Evaluasi Konfigurasi Terpilih
+
+Konfigurasi terpilih menggunakan protokol sesudah koreksi label (+2), tanpa augmentasi, dan dua blok fitur terakhir yang di-fine-tune.
+
+| Seed | Akurasi per penutur | Macro F1 | Durasi |
+|---:|---:|---:|---:|
+| 1 | 29,41% | 20,58% | 32,79 detik |
+| 2 | 17,65% | 6,84% | 48,16 detik |
+| 3 | 11,76% | 4,72% | 86,97 detik |
+| **Rata-rata ± SD** | **19,61% ± 8,99%** | **10,71% ± 8,61%** | **55,97 detik** |
+
+SD dihitung menggunakan sample standard deviation (ddof=1).
+
+Validasi dilakukan pada penutur P06. Akurasi per penutur sama dengan akurasi validasi keseluruhan karena hanya satu penutur yang menjadi kelompok validasi.
+
+**Kesimpulan:** Performa model masih rendah dan bervariasi antar-seed. Hasil ini dicatat apa adanya sebagai keterbatasan eksperimen, bukan diklaim sebagai model dengan performa tinggi.
+
+## 4. Integritas Data dan Batas Evaluasi
+
+- Data Sprint 2 menggunakan data yang telah tersedia; tidak ada rekaman baru.
+- `data_hash`: `48313c67f251833a4a64482f77e6cd34`.
+- Nilai hash sesuai dengan MANIFEST tim.
+- Validasi menggunakan kelompok penutur P06.
+- Kelompok uji tidak digunakan dalam eksperimen ini.
+- Seluruh hasil mencatat `n_test = 0`.
+- Tidak menjalankan opsi `--final`.
+
+## 5. Berkas Hasil
+
+Hasil eksperimen disimpan pada:
+
+- `results/123450034/metrics_sebelum_tidak_seed1.json`
+- `results/123450034/metrics_sesudah_tidak_seed1.json`
+- `results/123450034/metrics_sesudah_tidak_seed2.json`
+- `results/123450034/metrics_sesudah_tidak_seed3.json`
+- `results/123450034/metrics_sesudah_time-shift_seed1.json`
+
+Prediksi validasi setiap eksperimen disimpan pada berkas `pred_val_*.npy` dengan tag yang sesuai.
