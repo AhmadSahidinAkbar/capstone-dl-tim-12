@@ -1,0 +1,15 @@
+{
+  "jalur": "ae",
+  "seed": 3,
+  "geser": 2,
+  "laju": "efektif",
+  "augmentasi": "tidak",
+  "parameter": 38378,
+  "latensi_ms": 4.911,
+  "val_acc_kipas_0": 0.45,
+  "val_acc_kipas_255": 0.5,
+  "val_akurasi_per_penutur": 0.4706,
+  "val_akurasi_penutur": {
+    "P06": 0.4706
+  }
+}
