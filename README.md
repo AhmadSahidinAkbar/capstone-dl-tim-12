@@ -145,3 +145,21 @@ optimizer dengan alasan tertulis, ≥ 1 regularisasi, tuning hyperparameter deng
 pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
 
 Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.
+
+
+## Purwarupa B-min (Sprint 2 — Kartu #30)
+
+- **Jalur Terpilih**: **RNN Bi-GRU (`123450053`)** — dipilih dibanding Transformer (`123450083`) karena akurasi validasi lebih tinggi (`0.2941` vs `0.2353`) dan berjalan ringan offline di CPU.
+- **Artefak Inferensi**: `purwarupa/bmin_model.pt`
+- **Ukuran Model**: **536.3 KB**
+- **Latensi CPU Total** (ekstraksi log-mel + inferensi 1 detik): **26.98 ms**
+
+### Contoh Inferensi Validasi (5 Sampel)
+
+| Indeks Val | Kipas | Label Asli | Prediksi B-min | Benar? |
+|---:|---:|---|---|---|
+| 0 | 255 | berhenti | ya | Tidak |
+| 3 | 255 | matikan | kipas | Tidak |
+| 4 | 255 | nyalakan | turun | Tidak |
+| 1 | 0 | lampu | turun | Tidak |
+| 2 | 0 | turun | lampu | Tidak |
