@@ -1,0 +1,15 @@
+{
+  "jalur": "trf",
+  "seed": 3,
+  "geser": 2,
+  "laju": "efektif",
+  "augmentasi": "tidak",
+  "parameter": 69770,
+  "latensi_ms": 1.673,
+  "val_acc_kipas_0": 0.2,
+  "val_acc_kipas_255": 0.2857,
+  "val_akurasi_per_penutur": 0.2353,
+  "val_akurasi_penutur": {
+    "P06": 0.2353
+  }
+}

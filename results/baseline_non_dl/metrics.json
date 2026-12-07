@@ -1,21 +1,13 @@
 {
-  "model": "non_dl_baseline",
-  "seed": 1,
   "metrik": {
-    "random_forest": {
-      "val_acc": 0.722222,
-      "val_macro_f1": 0.724048
-    },
-    "svm": {
-      "val_acc": 0.638889,
-      "val_macro_f1": 0.652937
-    },
-    "best_val_acc": 0.722222,
-    "best_val_macro_f1": 0.724048
+    "val_acc": 0.441176,
+    "val_macro_f1": 0.373443
   },
-  "best_model": "Random Forest",
-  "n_fitur": 128,
-  "n_train": 324,
-  "n_val": 36,
-  "durasi_detik": 0.88
+  "seed": 3,
+  "data_hash": "48313c67f251833a4a64482f77e6cd34",
+  "perangkat": "cpu laptop",
+  "model": "non_dl",
+  "n_val": 34,
+  "n_test": 0,
+  "durasi_detik": 1.2
 }
