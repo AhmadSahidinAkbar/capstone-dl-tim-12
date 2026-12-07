@@ -28,3 +28,18 @@ berlakunya.
 |---|---|---|---|---|
 
 Komponen yang tidak tersedia (bila ada): siapa, mengapa, dan dampaknya pada komparasi.
+
+
+## Purwarupa B-min (Kartu #30)
+
+- **Jalur Terpilih**: **RNN Bi-GRU (`123450053`)** (dipilih berdasarkan akurasi validasi `0.2941` vs Transformer `0.2353` serta ukuran dan latensi CPU yang ringan untuk inferensi offline).
+- **Artefak**: `purwarupa/bmin_model.pt` (**536.3 KB**)
+- **Latensi CPU total (log-mel + inferensi 1s)**: **26.98 ms**
+
+| Indeks Val | Kipas | Label Asli | Prediksi B-min | Benar? |
+|---:|---:|---|---|---|
+| 0 | 255 | berhenti | ya | Tidak |
+| 3 | 255 | matikan | kipas | Tidak |
+| 4 | 255 | nyalakan | turun | Tidak |
+| 1 | 0 | lampu | turun | Tidak |
+| 2 | 0 | turun | lampu | Tidak |
