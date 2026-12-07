@@ -1,51 +1,52 @@
-# Catatan Model 123450083 — Nadya Ratu Anjani
+# Catatan Eksperimen Sprint 2 — Nadya (123450083)
+**Kartu:** #26 & #28 | **Jalur:** `trf` & `non_dl`
 
-**Jalur Model**: Transformer Encoder atas Patch Spektrogram (Modul 08)  
-**Kasus**: Klasifikasi 10 Perintah Suara Pengendali Meja (Log-mel 64 pita, 1 detik)  
-**Tugas Sampingan**: Analis Utama  
-**Status Sprint 1**: Kerangka model teruji pada data simulasi (Seed 1)
+> **Catatan Pembimbing:** Pastikan R1 (`--laju efektif`) aktif; kerjakan juga ablation Non-DL (`baseline_non_dl.py --fitur logmel|mfcc --bobot none|balanced`).
 
----
+## 1. Tabel Ablation Transformer (1 Seed: `seed=1`)
+> Catatan: Isi angka dari keluaran terminal `[SPRINT2]` setelah menjalankan masing-masing varian.
 
-## 1. Arsitektur Model (Audio Spectrogram Transformer)
-Model memproses input spektrogram Log-mel berdimensi `[Batch, 1, 64, Waktu]`:
-* **Patch Embedding**:
-  * Menggunakan `Conv2d(1, embed_dim=64, kernel_size=(16, 8), stride=(16, 8))` untuk memotong spektrogram menjadi patch token frekuensi-waktu dan memproyeksikannya ke embedding 64-dimensi.
-* **Transformer Encoder**:
-  * `d_model = 64`, `nhead = 4`, `dim_feedforward = 128`, `dropout = 0.2`, `num_layers = 2`.
-  * Pembelajaran representasi kontekstual antar-patch via mekanisme *Multi-Head Self-Attention*.
-* **Token Klasifikasi [CLS] & Output Head**:
-  * Penambahan parameter `cls_token` pada urutan sequence awal.
-  * Classifier Head: `LayerNorm(64)` $\rightarrow$ `Dropout(0.3)` $\rightarrow$ `Linear(64, 10)` (output logits 10 kata target suara).
+| Varian | Deskripsi | `val_acc` | `val_macro_f1` | `val_akurasi_per_penutur` | Kipas 0 | Kipas 255 |
+|---|---|---:|---:|---:|---:|---:|
+| A0 | Tanpa geser (`--geser 0`) | 0.0857 | 0.1186 | 0.0857 | 0.0952 | 0.0714 |
+| A1 | Geser +2 (`--geser 2`, standar) | 0.3235 | 0.2061 | 0.3235 | 0.3000 | 0.3571 |
+| N0 | Tanpa augmentasi (`--augmentasi tidak`) | 0.3235 | 0.2061 | 0.3235 | 0.3000 | 0.3571 |
+| N1 | Augmentasi kipas/geser (`--augmentasi kipas_geser`) | 0.2353 | 0.1580 | 0.2353 | 0.2000 | 0.2857 |
+| R0 | Laju header 48 kHz (`--laju header`) *(opsional)* | 0.0588 | 0.0450 | 0.0588 | 0.1250 | 0.0000 |
+| R1 | Laju efektif ~47,2 kHz (`--laju efektif`) *(opsional)* | 0.3235 | 0.2061 | 0.3235 | 0.3000 | 0.3571 |
 
----
+**Kesimpulan 1 kalimat:** Koreksi pergeseran label `+2` (A1) dan penggunaan laju sampel efektif `~47,2 kHz` (R1) terbukti krusial untuk menaikkan akurasi Transformer dari tingkat acak (`0,0588`–`0,0857`) menjadi `0,3235`, sedangkan penambahan augmentasi `kipas_geser` (N1) justru menurunkan akurasi validasi ke `0,2353` sehingga konfigurasi tanpa augmentasi dipilih.
 
-## 2. Alasan Optimizer & Loss
-* **Optimizer**: Menggunakan **AdamW** dengan learning rate $5 \times 10^{-4}$ dan `weight_decay = 1e-3`.
-* **Alasan**: Mekanisme self-attention pada Transformer sangat rentan mengalami *attention weight collapse* bila regularisasi bobot tidak terpisah dari momentum pembaruan gradien. AdamW menjaga bobot proyeksi query-key-value tetap stabil pada sampel data berdurasi singkat.
-* **Loss Function**: `CrossEntropyLoss()` untuk klasifikasi multi-kelas 10 kata target.
+## 2. Konfigurasi Akhir Transformer (3 Seed: `seed=1, 2, 3`)
+- **Konfigurasi terpilih:** `geser=2, laju=efektif, augmentasi=tidak`
+- **`data_hash`:** `48313c67f251833a4a64482f77e6cd34` (wajib sama dengan `MANIFEST.json`)
 
----
+| Seed | `val_acc` | `val_macro_f1` | `val_akurasi_per_penutur` | Kipas 0 | Kipas 255 | Latensi (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.3235 | 0.2061 | 0.3235 | 0.3000 | 0.3571 | 11.21 |
+| 2 | 0.2941 | 0.1965 | 0.2941 | 0.3500 | 0.2143 | 1.88 |
+| 3 | 0.2353 | 0.1819 | 0.2353 | 0.2000 | 0.2857 | 1.67 |
+| **Rerata ± sb** | **0.2843 ± 0.0449** | **0.1948 ± 0.0122** | **0.2843 ± 0.0449** | **0.2833 ± 0.0764** | **0.2857 ± 0.0714** | **4.92 ± 5.45** |
 
-## 3. Regularisasi
-* **Attention Dropout (0.2)**: Mengacak matriks attention weights untuk mencegah ketergantungan hanya pada satu patch frekuensi tertentu.
-* **Layer Normalization**: Menjaga kestabilan dinamika aktivasi antar-lapisan feedforward encoder.
-* **Projection Dropout (0.3)**: Mencegah overfitting pada classifier head sebelum menghasilkan prediksi 10 kelas.
+## 3. Pembanding Non-DL — Kartu #28 (`src/common/baseline_non_dl.py`)
 
----
+### 3.1 Ablation Fitur & Bobot Kelas (`seed=1`)
 
-## 4. Hasil Awal Data Simulasi (Seed 1) — Sprint 1 (Kartu #19)
-* **File Metrics**: `results/123450083/metrics.json`
-* **Data Hash**: `edb46995414bfa955cbcb6c65c28927e`
-* **Metrik Validasi**:
-  * `val_acc`: 0.0556 (5.56%)
-  * `val_macro_f1`: 0.0286
-* **Durasi Pelatihan**: ~5.7 detik (sangat efisien di CPU laptop).
-* **Status Selesai**: Skrip `python models/123450083/run.py --seed 1` berjalan sukses tanpa error sampai akhir, dan keluaran sesuai 10 kelas target.
+| Varian | Fitur | Bobot Kelas | `RF val_acc` | `SVM val_acc` | Terbaik (`val_acc`) | `val_macro_f1` |
+|---|---|---|---:|---:|---:|---:|
+| 1 | `logmel` | `none` | 0.3824 | 0.4118 | 0.4118 | 0.2818 |
+| 2 | `mfcc` | `balanced` | 0.2647 | 0.3235 | 0.3235 | 0.2143 |
+| 3 | `logmel` | `balanced` | 0.3235 | 0.4412 | **0.4412** | **0.3734** |
+| 4 | `mfcc` | `none` | 0.3529 | 0.1765 | 0.3529 | 0.2533 |
 
----
+**Kesimpulan 1 kalimat:** Kombinasi fitur `logmel` dengan pembobotan kelas `balanced` menghasilkan performa terbaik pada `SVM (RBF)` dengan `val_acc = 0,4412` dan `val_macro_f1 = 0,3734` (mengungguli `mfcc` dan `none`).
 
-## 5. Rencana Eksplorasi (Sprint 2)
-* Eksplorasi patch size: (16, 8) vs (8, 4) untuk menangkap detail temporal yang lebih rapat.
-* Pengujian penambahan 1D sinusoidal Positional Encoding vs tanpa positional encoding.
-* Komparasi representasi CLS Token vs Global Average Pooling atas token patch.
+### 3.2 Konfigurasi Akhir Non-DL (3 Seed: `seed=1, 2, 3`, `fitur=logmel, bobot=balanced`)
+- **`data_hash`:** `48313c67f251833a4a64482f77e6cd34`
+
+| Seed | `RF val_acc` | `SVM val_acc` | Terbaik (`val_acc`) | `val_macro_f1` |
+|---:|---:|---:|---:|---:|
+| 1 | 0.3235 | 0.4412 | 0.4412 | 0.3734 |
+| 2 | 0.4118 | 0.4412 | 0.4412 | 0.3734 |
+| 3 | 0.3529 | 0.4412 | 0.4412 | 0.3734 |
+| **Rerata ± sb** | **0.3627 ± 0.0450** | **0.4412 ± 0.0000** | **0.4412 ± 0.0000** | **0.3734 ± 0.0000** |
