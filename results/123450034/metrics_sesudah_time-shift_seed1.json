@@ -1,0 +1,16 @@
+{
+  "metrik": {
+    "val_acc": 0.205882,
+    "val_macro_f1": 0.151225
+  },
+  "seed": 1,
+  "data_hash": "48313c67f251833a4a64482f77e6cd34",
+  "perangkat": "cpu laptop",
+  "model": "tl",
+  "arsitektur": "MobileNetV3 Small pretrained ImageNet",
+  "n_val": 34,
+  "n_test": 0,
+  "durasi_detik": 35.51,
+  "protokol": "sesudah",
+  "augmentasi": "time-shift"
+}
