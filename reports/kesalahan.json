@@ -1,0 +1,198 @@
+{
+  "122450044": {
+    "val_akurasi_per_penutur": 0.2941,
+    "val_akurasi_penutur": {
+      "P06": 0.2941
+    },
+    "akurasi": 0.294,
+    "per_kipas": {
+      "0": 0.2,
+      "255": 0.429
+    },
+    "f1": {
+      "nyalakan": 0.0,
+      "matikan": 0.471,
+      "kipas": 0.333,
+      "lampu": 0.286,
+      "pompa": 0.5,
+      "naik": 0.0,
+      "turun": 0.0,
+      "berhenti": 0.333,
+      "ya": 0.0,
+      "batal": 0.182
+    },
+    "tukar": [
+      "nyalakan→matikan (4)",
+      "kipas→batal (2)",
+      "turun→berhenti (2)"
+    ]
+  },
+  "123450034": {
+    "val_akurasi_per_penutur": 0.2941,
+    "val_akurasi_penutur": {
+      "P06": 0.2941
+    },
+    "akurasi": 0.294,
+    "per_kipas": {
+      "0": 0.35,
+      "255": 0.214
+    },
+    "f1": {
+      "nyalakan": 0.471,
+      "matikan": 0.421,
+      "kipas": 0.0,
+      "lampu": 0.0,
+      "pompa": 0.0,
+      "naik": 0.0,
+      "turun": 0.0,
+      "berhenti": 0.0,
+      "ya": 0.667,
+      "batal": 0.5
+    },
+    "tukar": [
+      "kipas→matikan (3)",
+      "pompa→matikan (3)",
+      "lampu→matikan (2)"
+    ]
+  },
+  "123450053": {
+    "val_akurasi_per_penutur": 0.2941,
+    "val_akurasi_penutur": {
+      "P06": 0.2941
+    },
+    "akurasi": 0.294,
+    "per_kipas": {
+      "0": 0.25,
+      "255": 0.357
+    },
+    "f1": {
+      "nyalakan": 0.0,
+      "matikan": 0.333,
+      "kipas": 0.286,
+      "lampu": 0.364,
+      "pompa": 0.667,
+      "naik": 0.25,
+      "turun": 0.0,
+      "berhenti": 0.0,
+      "ya": 0.5,
+      "batal": 0.333
+    },
+    "tukar": [
+      "nyalakan→turun (3)",
+      "matikan→turun (3)",
+      "kipas→naik (2)"
+    ]
+  },
+  "123450083": {
+    "val_akurasi_per_penutur": 0.2353,
+    "val_akurasi_penutur": {
+      "P06": 0.2353
+    },
+    "akurasi": 0.235,
+    "per_kipas": {
+      "0": 0.2,
+      "255": 0.286
+    },
+    "f1": {
+      "nyalakan": 0.5,
+      "matikan": 0.0,
+      "kipas": 0.2,
+      "lampu": 0.333,
+      "pompa": 0.286,
+      "naik": 0.0,
+      "turun": 0.5,
+      "berhenti": 0.0,
+      "ya": 0.0,
+      "batal": 0.0
+    },
+    "tukar": [
+      "pompa→lampu (3)",
+      "nyalakan→berhenti (2)",
+      "ya→lampu (2)"
+    ]
+  },
+  "123450094": {
+    "val_akurasi_per_penutur": 0.4706,
+    "val_akurasi_penutur": {
+      "P06": 0.4706
+    },
+    "akurasi": 0.471,
+    "per_kipas": {
+      "0": 0.45,
+      "255": 0.5
+    },
+    "f1": {
+      "nyalakan": 0.571,
+      "matikan": 0.75,
+      "kipas": 0.5,
+      "lampu": 0.333,
+      "pompa": 0.8,
+      "naik": 0.0,
+      "turun": 0.364,
+      "berhenti": 0.0,
+      "ya": 0.8,
+      "batal": 0.0
+    },
+    "tukar": [
+      "batal→turun (3)",
+      "nyalakan→turun (2)",
+      "berhenti→kipas (1)"
+    ]
+  },
+  "baseline": {
+    "val_akurasi_per_penutur": 0.1176,
+    "val_akurasi_penutur": {
+      "P06": 0.1176
+    },
+    "akurasi": 0.118,
+    "per_kipas": {
+      "0": 0.15,
+      "255": 0.071
+    },
+    "f1": {
+      "nyalakan": 0.211,
+      "matikan": 0.0,
+      "kipas": 0.0,
+      "lampu": 0.0,
+      "pompa": 0.0,
+      "naik": 0.0,
+      "turun": 0.0,
+      "berhenti": 0.0,
+      "ya": 0.0,
+      "batal": 0.0
+    },
+    "tukar": [
+      "pompa→nyalakan (6)",
+      "matikan→nyalakan (5)",
+      "kipas→nyalakan (4)"
+    ]
+  },
+  "baseline_non_dl": {
+    "val_akurasi_per_penutur": 0.4118,
+    "val_akurasi_penutur": {
+      "P06": 0.4118
+    },
+    "akurasi": 0.412,
+    "per_kipas": {
+      "0": 0.4,
+      "255": 0.429
+    },
+    "f1": {
+      "nyalakan": 0.0,
+      "matikan": 0.4,
+      "kipas": 0.545,
+      "lampu": 0.571,
+      "pompa": 0.615,
+      "naik": 0.0,
+      "turun": 0.4,
+      "berhenti": 0.0,
+      "ya": 0.0,
+      "batal": 0.286
+    },
+    "tukar": [
+      "berhenti→kipas (2)",
+      "nyalakan→matikan (2)",
+      "naik→matikan (2)"
+    ]
+  }
+}

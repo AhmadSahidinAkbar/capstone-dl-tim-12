@@ -5,7 +5,7 @@
   "laju": "efektif",
   "augmentasi": "tidak",
   "parameter": 38378,
-  "latensi_ms": 4.911,
+  "latensi_ms": 1.78,
   "val_acc_kipas_0": 0.45,
   "val_acc_kipas_255": 0.5,
   "val_akurasi_per_penutur": 0.4706,

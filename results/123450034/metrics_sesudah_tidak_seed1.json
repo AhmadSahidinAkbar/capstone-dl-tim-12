@@ -14,7 +14,7 @@
   "arsitektur": "MobileNetV3 Small pretrained ImageNet",
   "n_val": 34,
   "n_test": 0,
-  "durasi_detik": 32.79,
+  "durasi_detik": 41.55,
   "protokol": "sesudah",
   "augmentasi": "tidak"
 }
