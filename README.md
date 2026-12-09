@@ -19,7 +19,7 @@ Repositori Tim 12 untuk **Capstone Deep Learning: Satu Kasus, Lima Keluarga Mode
 - **Pemisahan per penutur (anti-leakage):**
   - **Latih (`P03, P04, P05`):** 110 kata
   - **Validasi (`P06`):** 34 kata
-  - **Uji (`P01, P02`):** 73 kata *(belum disentuh; hanya dievaluasi sekali pada sprint terakhir dengan `--final`)*
+  - **Uji (`P01, P02`):** 73 kata
 - **`data_hash`:** `48313c67f251833a4a64482f77e6cd34`
 - **Anggaran & aturan:** ≤ 20 menit pelatihan di CPU laptop per jalur per seed; konfigurasi akhir dievaluasi pada 3 seed (`1, 2, 3`).
 
